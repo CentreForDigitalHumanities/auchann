@@ -36,6 +36,10 @@ def test_repetition():
     assert_align(transcript_line, correction_line, expected_chat_line)
 
 
+def test_hyphenated_word_with_an_unaligned_segment():
+    assert_align("mo-or .", "motor .", "mo-or [: motor] .")
+
+
 def test_error_detection():
     transcript_line = "de meisje slaapte thuis"
     correction_line = "het meisje sliep thuis"
