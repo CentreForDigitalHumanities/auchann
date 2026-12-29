@@ -106,13 +106,38 @@ def whitespace_correction(original: str, correction: str) -> Optional[str]:
 
 
 def segment_repetition_correction(original: str, correction: str) -> Optional[str]:
-    # segment repetition e.g. ga-ga-gaan
-    segment_repetitions = original.split("-")[:-1]
-    if segment_repetitions and \
-        "-" not in correction and \
-            all(correction.startswith(part) for part in segment_repetitions):
-        reps = ('-'.join(segment_repetitions))
+    parts = original.split("-")
+    if len(parts) < 2 or not all(parts) or "-" in correction:
+        return None
+
+    # Initial repetitions, e.g. ga-ga-gaan, must end in the actual word.
+    if parts[-1] == correction and all(right.startswith(left) for left, right in zip(parts, parts[1:])):
+        reps = '-'.join(parts[:-1])
         return f'\u21AB{reps}\u21AB{correction}'
+
+    if len(parts) == 2:
+        return _medial_repetition(parts[0], parts[1], correction)
+
+    return None
+
+
+def _medial_repetition(left: str, right: str, correction: str) -> Optional[str]:
+    # Removing the marked text must recover the correction exactly. If one
+    # copy is removed, the matching segment is twice as long as when both
+    # copies are removed, so try the single removal first.
+    removed = len(left) + len(right) - len(correction)
+    if removed <= 0:
+        return None
+
+    prefix, segment = left[:-removed], left[-removed:]
+    if right.startswith(segment) and prefix + right == correction:
+        return f'{prefix}\u21AB{segment}\u21AB{right}'
+
+    if removed % 2 == 0:
+        size = removed // 2
+        prefix, segment, suffix = left[:-size], left[-size:], right[size:]
+        if segment == right[:size] and prefix + suffix == correction:
+            return f'{prefix}\u21AB{segment}-{segment}\u21AB{suffix}'
 
     return None
 
